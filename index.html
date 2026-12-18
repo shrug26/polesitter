@@ -3,24 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#15151e">
+<meta name="theme-color" content="#09090d">
 <link rel="icon" href="data:,">
 <title>Polesitter</title>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <div class="wrap">
-  <header>
+  <header class="top">
     <h1 id="title"></h1>
-    <button id="statsBtn" type="button" aria-expanded="false">Stats</button>
+    <div class="top-r">
+      <span class="chip" id="num"></span>
+      <button id="statsBtn" type="button" aria-expanded="false">Stats</button>
+    </div>
   </header>
-  <main>
-    <div class="hero"><h2 id="meta"></h2><p class="dim" id="num"></p></div>
-    <svg id="track" viewBox="0 0 320 200" role="img">
-      <g id="under"></g>
-      <g id="segs"></g>
-      <line id="startline"/>
-      <g id="car" aria-hidden="true">
+  <main class="grid">
+    <section class="stage" aria-label="Today’s circuit">
+      <p class="eyebrow">Today’s circuit</p>
+      <h2 class="circuit" id="meta"></h2>
+      <p class="country" id="country"></p>
+      <div class="trackbox">
+        <svg id="track" viewBox="0 0 320 200" role="img">
+          <g id="under"></g>
+          <g id="segs"></g>
+          <g id="pins"></g>
+          <line id="startline"/>
+          <g id="car" aria-hidden="true">
         <!-- generic top-down open-wheel car, nose points along +x -->
         <path class="car-arm" d="M5-1.2 6-4M5 1.2 6 4M-6-1.4-6.5-4M-6 1.4-6.5 4"/>
         <rect class="car-tyre" x="3.8" y="-6.4" width="4.4" height="3" rx="1"/><rect class="car-tyre" x="3.8" y="3.4" width="4.4" height="3" rx="1"/>
@@ -32,10 +40,19 @@
         <ellipse class="car-cockpit" cx="-.6" cy="0" rx="2.1" ry="1.05"/>
         <path class="car-halo" d="M1.9 0H-.2M.6-1.3Q-1.6 0 .6 1.3"/>
       </g>
-    </svg>
-    <div id="view"></div>
-    <div class="sheet" id="sheet" role="table" aria-label="Sector times"></div>
-    <div id="stats" hidden></div>
+        </svg>
+      </div>
+      <div class="readout" aria-hidden="true">
+        <div><span class="lbl">Lap time</span><b id="liveTime">0:00.000</b></div>
+        <div class="right"><span class="lbl">Sector</span><b id="liveSector">1<small>/7</small></b></div>
+      </div>
+      <ol class="strip" id="strip" aria-hidden="true"></ol>
+    </section>
+    <section class="play">
+      <div id="view"></div>
+      <div class="sheet" id="sheet" role="table" aria-label="Sector times"></div>
+      <div id="stats" hidden></div>
+    </section>
   </main>
   <footer>Unofficial fan project, not affiliated with any championship or team. Rarity figures are estimates. Track outlines and results adapted from F1DB (CC BY 4.0) and f1-circuits (MIT). Your answers are sent to the Polesitter server to score your lap. The server keeps a salted hash of your IP and browser to limit repeat play. Your lap id and stats are stored on this device.</footer>
 </div>

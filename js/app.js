@@ -12,7 +12,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let stored = load();          // { lap, countedLap, stats }
 let lap = null;               // the lap as the server last described it
 let clockOffset = 0;          // server clock minus device clock
-let segEls = [], underEls = [], ticker = null, countdown = null, suggestTimer = null;
+let segEls = [], underEls = [], pinEls = [], ticker = null, countdown = null, suggestTimer = null;
 let busy = false, shownAt = 0, run = 0;   // run invalidates stale async work
 
 const announce = (msg, id='announce') => { $(id).textContent = ''; setTimeout(() => $(id).textContent = msg, 30); };
@@ -52,7 +52,7 @@ async function boot(){
 }
 
 function problem(message){
-  show(el('section', { className:'panel lower' },
+  show(el('section', { className:'panel' },
     el('p', { className:'note warn', textContent:message }),
     button('Try again', () => boot(), 'primary')));
   announce(message);
@@ -61,8 +61,11 @@ function problem(message){
 /* Decides what to show from the server's view of the lap. */
 function render(){
   drawTrack();
-  $('meta').textContent = lap.circuit.name;
-  $('num').textContent = `${lap.circuit.country}, puzzle ${lap.puzzle}`;
+  const name = lap.circuit.name;
+  $('meta').textContent = name;
+  $('meta').className = 'circuit' + (name.length > 15 ? ' s' : name.length > 10 ? ' m' : '');
+  $('country').textContent = lap.circuit.country;
+  $('num').textContent = `#${lap.puzzle}`;
   paint();
   if (lap.finished) return summary();
   if (lap.deadline) return question();
@@ -75,6 +78,15 @@ function drawTrack(){
   underEls = lap.circuit.segments.map(d => { const p = document.createElementNS(NS,'path'); p.setAttribute('d', d); p.setAttribute('class','under hide'); return p; });
   $('under').replaceChildren(...underEls);
   $('segs').replaceChildren(...segEls);
+  /* a numbered pin where each sector after the first begins */
+  pinEls = segEls.map((p,i) => {
+    const q = p.getPointAtLength(0), g = document.createElementNS(NS,'g');
+    g.setAttribute('transform', `translate(${q.x} ${q.y})`);
+    g.innerHTML = `<circle r="6.2"/><text>${i+1}</text>`;
+    g.style.display = i ? '' : 'none';
+    return g;
+  });
+  $('pins').replaceChildren(...pinEls);
   $('track').setAttribute('aria-label', `Simplified outline of ${lap.circuit.name} in ${SECTORS} sectors`);
   const a = segEls[0].getPointAtLength(0), b = segEls[0].getPointAtLength(2);
   const ang = Math.atan2(b.y-a.y, b.x-a.x) + Math.PI/2, dx = Math.cos(ang)*9, dy = Math.sin(ang)*9;
@@ -91,6 +103,10 @@ function paint(upto){
   });
   underEls.forEach((u,i) => u.setAttribute('class', 'under' + (i < n && done[i].color !== 'R' ? '' : ' hide')));
   sheet(n, done, playing);
+  pinEls.forEach((g,i) => g.setAttribute('class', 'pin' + (i < n ? ' done' : playing && i === n ? ' now' : '')));
+  $('strip').replaceChildren(...segEls.map((_,i) => el('li', { className: i < n ? done[i].color : playing && i === n ? 'now' : '' })));
+  $('liveTime').textContent = fmt(done.slice(0, n).reduce((t,x) => t + x.ms, 0));
+  $('liveSector').innerHTML = lap.finished && n >= SECTORS ? 'Done' : `${Math.min(n + 1, SECTORS)}<small>/${SECTORS}</small>`;
   if (n === 0 || n >= SECTORS) place(segEls[0], 0); else place(segEls[n-1], segEls[n-1].getTotalLength());
 }
 
@@ -141,10 +157,12 @@ function animate(i, result, token){
 }
 
 function startScreen(){
-  show(el('section', { className:'panel lower' },
+  const tile = (big, small) => el('li', {}, el('b', { textContent:big }), el('span', { textContent:small }));
+  show(el('section', { className:'panel start' },
     el('h2', { textContent:'Run a lap in seven answers' }),
-    el('p', { className:'dim', textContent:`Each sector is one prompt, with ${CONFIG.secondsPerPrompt} seconds to answer. Rarer correct answers are faster, and you can’t use an answer twice. A wrong answer or a timeout spins you off and adds 5 seconds.` }),
-    button('Start lap', () => advance(), 'primary')));
+    el('ul', { className:'how' }, tile('7', 'prompts, one for each sector'), tile(`${CONFIG.secondsPerPrompt}s`, 'to answer each one'), tile('Rare', 'answers are faster')),
+    el('p', { className:'fine', textContent:'You can’t use an answer twice. A wrong answer or a timeout spins you off and adds 5 seconds.' }),
+    button('Start lap', () => advance(), 'primary wide')));
 }
 
 /* Starts the clock for the next sector. The server sets the deadline. */
@@ -169,7 +187,7 @@ function question(){
   const field = el('div', { className:'field' }, el('div', { className:'ghost', 'aria-hidden':'true' }, typedEl, restEl), input);
   const sugg = el('span', { id:'sugg', className:'sr' });
   const hint = el('p', { id:'hint', role:'status' });
-  const submit = el('button', { type:'submit', className:'primary', textContent:'Go' });
+  const submit = el('button', { type:'submit', className:'primary', textContent:'Lock in' });
   const say = (text, warn=false) => { hint.textContent = text; hint.classList.toggle('warn', warn); };
 
   const draw = () => {
@@ -266,8 +284,9 @@ function question(){
   const ring = el('div', { className:'clock', role:'timer', 'aria-label':'Time remaining' });
   ring.innerHTML = '<i id="ringfg"></i>';
 
-  show(el('section', { className:'panel lower' },
-    el('div', { className:'qtop' }, el('span', { className:'tag', textContent:`Sector ${i+1} of ${SECTORS}` }), el('span', { id:'secs' })),
+  const timer = el('div', { className:'timer' }, el('span', { id:'secs' }), el('small', { textContent:'sec' }));
+  show(el('section', { className:'panel' },
+    el('div', { className:'qtop' }, el('span', { className:'tag', textContent:`Sector ${i+1} of ${SECTORS}` }), timer),
     el('h2', { id:'question', textContent:prompt.text }),
     ring, form, hint, sugg));
   announce(`Sector ${i+1}. ${prompt.text} ${CONFIG.secondsPerPrompt} seconds.`);
@@ -282,6 +301,7 @@ function question(){
     $('secs').textContent = s;
     $('ringfg').style.transform = `scaleX(${Math.max(0, left) / (CONFIG.secondsPerPrompt*1000)})`;
     ring.classList.toggle('low', s <= 5);
+    timer.classList.toggle('low', s <= 5);
     if ((s === 10 || s === 5) && spoken !== s) { spoken = s; announce(`${s} seconds left`, 'timerSay'); }
     if (left <= 0 && !timedOutSent) sendTimeoutCheck();
   };
@@ -294,13 +314,24 @@ function between(){
   const n = lap.sectors.length, r = lap.sectors[n-1];
   if (!r) return startScreen();
   const done = lap.finished;
-  const next = button(done ? 'See lap time' : 'Next sector', () => done ? summary() : advance(), 'primary');
-  next.style.width = '100%';
+  const next = button(done ? 'See lap time' : 'Next sector', () => done ? summary() : advance(), 'primary wide');
   const label = r.why || LABEL[r.color];
-  const line = r.share === null ? `${label}. ${r.text ? `You answered “${r.text}”. ` : ''}Includes a 5.000 penalty.`
-                                : `${label}. ${r.text} was picked by about ${Math.round(r.share*100)}% of players (estimate).`;
-  show(el('section', { className:'panel lower' }, el('p', { className:'note', textContent:line }), next));
-  announce(`Sector ${n}: ${fmtS(r.ms)} seconds. ${label}.`);
+  const [secs, thou] = fmtS(r.ms).split('.');
+  const kids = [
+    el('div', { className:'rtop' }, el('span', { className:`badge ${r.color}` }, el('i', { textContent:r.color }), r.color === 'R' ? 'Red sector' : label)),
+    el('div', { className:`big ${r.color}` }, `${secs}.${thou}`, el('small', { textContent:'s' })),
+    el('p', { className:'ans', textContent:r.text || 'No answer' })
+  ];
+  if (r.share === null) kids.push(el('p', { className:'why', textContent:`${r.why}. Includes a 5.000 second penalty.` }));
+  else {
+    const rare = rarityOf(r.share);
+    kids.push(el('div', { className:'meter' },
+      el('div', { className:'rail' }, el('i', { className:'mark', style:`left:${Math.max(1, Math.min(99, rare * 100))}%` })),
+      el('div', { className:'ends' }, el('span', { textContent:'Common' }), el('span', { textContent:'Rare' })),
+      el('p', { textContent:`About ${Math.max(1, Math.round(r.share*100))}% of players gave this answer (estimate).` })));
+  }
+  show(el('section', { className:'panel res' }, ...kids, next));
+  announce(`Sector ${n}: ${fmtS(r.ms)} seconds. ${label}.${r.share === null ? '' : ` About ${Math.round(r.share*100)} percent of players gave this answer.`}`);
   next.focus({ preventScroll:true });
 }
 
@@ -329,18 +360,22 @@ async function copy(text){
 function summary(){
   paint();
   recordStats();
-  const note = el('p', { role:'status' });
-  const share = button('Share', async () => {
+  const note = el('p', { role:'status', className:'dim' });
+  const share = button('Share lap', async () => {
     const text = shareText();
-    if (await copy(text)) note.textContent = 'Copied';
+    if (await copy(text)) note.textContent = 'Copied to clipboard';
     else note.replaceChildren('Copy this:', el('br'), el('span', { textContent:text, style:'white-space:pre-wrap;user-select:all' }));
   }, 'primary');
   const next = el('b');
-  show(el('section', { className:'panel lower' },
-    el('h2', { textContent:lap.rank }),
-    el('p', { className:'dim', textContent:'Lap complete. A new circuit opens tomorrow.' }),
+  const at = RANKS.findIndex(([name]) => name === lap.rank);
+  show(el('section', { className:'panel final' },
+    el('span', { className:'tag', textContent:'Lap complete' }),
+    el('div', { className:'big', textContent:fmt(lap.total) }),
+    el('div', { className:'rank' }, el('h2', { textContent:lap.rank }),
+      el('ol', { className:'ladder', 'aria-hidden':'true' }, ...RANKS.map((_,i) => el('li', { className: i === at ? 'on' : '' }))),
+      el('div', { className:'ladder-l', 'aria-hidden':'true' }, el('span', { textContent:'Pole' }), el('span', { textContent:'Backmarker' }))),
     el('div', { className:'row' }, share), note,
-    el('p', { className:'dim' }, 'Next puzzle in ', next)));
+    el('p', { className:'next' }, 'Next circuit in', next)));
   announce(`Lap complete. ${fmt(lap.total)}. ${lap.rank}.`);
   const update = () => {
     if (puzzleNumber() !== lap.puzzle) return boot();

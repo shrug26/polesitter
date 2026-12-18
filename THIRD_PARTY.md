@@ -34,3 +34,6 @@ SOFTWARE.
 ## Archivo (typeface)
 https://github.com/Omnibus-Type/Archivo, SIL Open Font License 1.1 (see `fonts/OFL.txt`).
 Variable width and weight, latin and latin-ext subsets, from the @fontsource-variable/archivo package.
+
+## Formula1 typefaces
+`fonts/Formula1-*.ttf` are licensed, with approval, by the project owner. They are not covered by the MIT license and must not be redistributed outside this site.

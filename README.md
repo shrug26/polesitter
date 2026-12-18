@@ -4,7 +4,7 @@ A daily rarity-trivia lap. Seven prompts, seven sectors, one of 78 championship 
 
 Unofficial fan project, not affiliated with any championship, team, or driver.
 
-> **Status: pre-launch.** The game works end to end locally, but the rarity figures are estimates, the privacy note isn't written, and no license file is included yet. See [Before launch](#before-launch) and [TODO](#todo).
+> **Status: pre-launch.** The game works end to end locally, but the rarity figures are estimates, the privacy note isn't written, and the licensing paperwork for the display fonts should be kept on file. See [Before launch](#before-launch) and [TODO](#todo).
 
 ---
 
@@ -116,7 +116,7 @@ Server-side settings (`ALLOWED_ORIGIN`, `IP_SALT`, `MIN_SAMPLE`, `POSTGRES_URL`)
 | `js/format.js` | Time formatting and the sector colour labels. |
 | `js/storage.js` | This device's saved lap id and stats. |
 | `css/style.css` | Styles, following `DESIGN.md`. |
-| `fonts/` | Archivo (SIL Open Font License). See `fonts/OFL.txt`. |
+| `fonts/` | Formula1 Wide/Bold/Regular (licensed, used with approval, see `THIRD_PARTY.md`) and Archivo fallback (SIL OFL, `fonts/OFL.txt`). |
 | `DESIGN.md` | Visual decisions: the timing-tower look, the colours, the shapes. |
 | `THIRD_PARTY.md` | Data and font sources and their licences. |
 
@@ -165,7 +165,7 @@ The footer tells players this. The full privacy note is still to be written (see
 - [ ] Publish the privacy note and update the footer to match it.
 - [ ] Replace the estimated rarity figures, or confirm the seed shares are acceptable.
 - [ ] Spot-check the answer lists. The generator uses F1DB results, which is the source of truth, but the prompt wording needs a read.
-- [ ] Add a LICENSE file (MIT was chosen, but the file was removed from the package). Keep `THIRD_PARTY.md` next to it.
+- [x] LICENSE (MIT) is included. Keep `THIRD_PARTY.md` next to it. Note the MIT license does not cover the Formula1 font files.
 - [ ] Set `apiBase` to the deployed API.
 - [ ] Set `ALLOWED_ORIGIN` on the API to the final GitHub Pages origin.
 
@@ -191,7 +191,6 @@ The footer tells players this. The full privacy note is still to be written (see
 - [ ] Consider moving the browser code into modules.
 
 **Launch**
-- [ ] Add the LICENSE file.
 - [ ] Write the privacy note.
 - [ ] Decide whether to keep the Vercel Hobby plan (free, personal and non-commercial use only).
 
@@ -205,4 +204,4 @@ Full notices are in `THIRD_PARTY.md`.
 
 ## License
 
-No license file is included yet. See [Before launch](#before-launch).
+Code: MIT, see `LICENSE`. Formula1 fonts are not MIT: they are licensed separately (see `THIRD_PARTY.md`).
